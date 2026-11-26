@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>J85-GE-21 afterburning turbojet</title>
+<meta name="description" content="Interactive 3D model of a GE J85-GE-21 afterburning single-shaft turbojet, modelled in Onshape.">
+<style>
+  :root {
+    --ink: #0d0f13;
+    --paper: #f5f3ef;
+    --muted: #7c8088;
+    --line: #ded9d0;
+    --accent: #b4552f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #ece9e3 45%, #d9d5cd 100%);
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 16px 22px 9px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 15px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 0;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  h1 span { color: var(--accent); }
+  .sub { font-size: 12px; color: var(--muted); letter-spacing: 0.03em; }
+  main { position: relative; flex: 1 1 auto; min-height: 340px; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #stage { position: absolute; inset: 0; opacity: 0; }
+  #status {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  #status.gone { opacity: 0; }
+  footer {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 22px 14px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .hint { display: flex; gap: 16px; }
+  .hint b { color: var(--ink); font-weight: 600; }
+  button {
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 13px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button[aria-pressed="true"]:hover { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+  .specs {
+    position: absolute;
+    left: 22px;
+    bottom: 16px;
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .specs b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 680px) {
+    header { padding: 13px 16px 8px; }
+    .sub { display: none; }
+    footer { padding: 9px 16px 12px; gap: 10px; }
+    .hint { display: none; }
+    .specs { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>J85-GE-21 <span>afterburning turbojet</span></h1>
+  <div class="sub">9 stage compressor &middot; annular combustor &middot; 2 stage turbine &middot; afterburner &middot; variable ejector nozzle</div>
+</header>
+
+<main>
+  <div id="stage"></div>
+  <div id="status">loading model</div>
+  <div class="specs">
+    length <b>2.93 m</b><br>
+    max diameter <b>0.60 m</b><br>
+    75 parts &middot; modelled in Onshape
+  </div>
+</main>
+
+<footer>
+  <div class="hint">
+    <span><b>Drag</b> orbit</span>
+    <span><b>Scroll</b> or <b>pinch</b> zoom</span>
+    <span><b>Right drag</b> or <b>two fingers</b> pan</span>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="spin" aria-pressed="true">Spin</button>
+    <button id="explode" aria-pressed="false">Explode</button>
+    <button id="reset">Reset view</button>
+  </div>
+</footer>
+
+<script type="module">
+const statusEl = document.getElementById('status');
+const stage = document.getElementById('stage');
+
+function fail(msg) {
+  statusEl.textContent = msg;
+  console.error(msg);
+}
+
+try {
+  const THREE = await import('https://esm.sh/three@0.160.0');
+  const { OrbitControls } = await import('https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js');
+  const { GLTFLoader } = await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+  const { RoomEnvironment } = await import('https://esm.sh/three@0.160.0/examples/jsm/environments/RoomEnvironment.js');
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.18;
+  stage.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  const key = new THREE.DirectionalLight(0xffffff, 2.6);
+  key.position.set(-1200, 1800, 1600);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xdfe8ff, 1.7);
+  rim.position.set(2200, -900, -1600);
+  scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8b8b94, 0.8));
+
+  const camera = new THREE.PerspectiveCamera(30, 1, 20, 40000);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.rotateSpeed = 0.75;
+  controls.zoomSpeed = 0.9;
+  controls.enablePan = true;
+  controls.screenSpacePanning = true;
+
+  scene.background = new THREE.Color(0xeceae5);
+
+  const gltf = await new GLTFLoader().loadAsync('engine.glb');
+  const model = gltf.scene;
+  // rotate about the engine centre, not about the nose at the origin
+  const pivot = new THREE.Group();
+  pivot.add(model);
+  scene.add(pivot);
+
+  // frame it: engine runs along X, so look from slightly forward and above
+  // exploded view: which module each part belongs to and how far it travels
+  const MODULES = [
+    [/inlet (outer|inner) casing|^vane airfoil$/i, [-1, 0, 0], 540],
+    [/^inlet spinner$/i, [-1, 0, 0], 720],
+    [/^front bearing (housing|nut|sleeve)$/i, [0, 0, -1], 470],
+    [/compressor casing|compresor rail/i, [0, 1, 0], 700],
+    [/combuster/i, [0, -1, 0], 790],
+    [/^turbine casing$|^ngv$|^ogv$/i, [0, 0, 1], 860],
+    [/^rear bearing housing$/i, [0, 0, -1], 890],
+    [/afterburner casing|^inner lining$|^outer lining$|^gutter|^fuel manifold$|spray bar|afterturner rail/i,
+     [0, 1, 0], 660],
+    [/nozzle|tail cone|^petal|^nozzle cowl$/i, [1, 0, 0], 640],
+    [/^j[1-6] ring$/i, [0, 1, 0], 950],
+    [/^turbine rail/i, [0, 0, 1], 860],
+  ];
+
+  // metals need a stronger environment or they read black on a light page
+  model.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    o.material.envMapIntensity = 2.0;
+    o.material.metalness = Math.min(o.material.metalness ?? 1, 0.9);
+    o.material.roughness = Math.max(o.material.roughness ?? 0.4, 0.28);
+  });
+
+  const movers = [];
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const nm = ((o.name || (o.parent && o.parent.name) || '')).replace(/_/g, ' ').toLowerCase();
+    for (const [re, dir, d] of MODULES) {
+      if (re.test(nm)) {
+        movers.push({
+          node: o,
+          base: o.position.clone(),
+          offset: new THREE.Vector3(...dir).normalize().multiplyScalar(d),
+        });
+        break;
+      }
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const centre = box.getCenter(new THREE.Vector3());
+  model.position.copy(centre).multiplyScalar(-1);
+  const target = new THREE.Vector3(0, 0, 0);
+  const radius = Math.max(size.length() * 0.5, 1);
+  // fit the bounding sphere so the engine never clips while it spins
+  const dist = radius / Math.sin((camera.fov * Math.PI / 180) / 2) * 0.85;
+  controls.target.copy(target);
+  camera.position.copy(target).add(new THREE.Vector3(-0.52, 0.36, 0.78).normalize().multiplyScalar(dist));
+  camera.near = dist / 50;
+  camera.far = dist * 10;
+  camera.updateProjectionMatrix();
+  controls.update();
+
+  const home = { target: target.clone(), position: camera.position.clone() };
+
+  function resize() {
+    const w = stage.clientWidth || window.innerWidth;
+    const h = stage.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(h, 1);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let spinning = true;
+  let idle = 0;
+  let explodeTarget = 0;
+  let explode = 0;
+  let fit = 1;
+  let fitTarget = 1;
+  const explodeBtn = document.getElementById('explode');
+  explodeBtn.addEventListener('click', () => {
+    explodeTarget = explodeTarget > 0.5 ? 0 : 1;
+    explodeBtn.setAttribute('aria-pressed', String(explodeTarget > 0.5));
+    fitTarget = explodeTarget > 0.5 ? 1.55 : 1;
+    idle = 0;
+  });
+  const spinBtn = document.getElementById('spin');
+  spinBtn.addEventListener('click', () => {
+    spinning = !spinning;
+    spinBtn.setAttribute('aria-pressed', String(spinning));
+    idle = 0;
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    camera.position.copy(home.position);
+    controls.target.copy(home.target);
+    fit = 1;
+    fitTarget = explodeTarget > 0.5 ? 1.55 : 1;
+    controls.update();
+    idle = 0;
+  });
+  controls.addEventListener('start', () => { idle = -1e9; });
+
+  const clock = new THREE.Clock();
+  function tick() {
+    const dt = clock.getDelta();
+    if (spinning) {
+      idle = Math.max(idle, 0) + dt;
+      if (idle > 1.2) pivot.rotation.y += dt * 0.26;
+    }
+    if (Math.abs(fitTarget - fit) > 0.001) {
+      fit += (fitTarget - fit) * Math.min(1, dt * 4.5);
+      const off = camera.position.clone().sub(controls.target);
+      off.setLength(dist * fit);
+      camera.position.copy(controls.target).add(off);
+    }
+    if (Math.abs(explodeTarget - explode) > 0.001) {
+      explode += (explodeTarget - explode) * Math.min(1, dt * 4.5);
+      for (const m of movers) {
+        m.node.position.copy(m.base).addScaledVector(m.offset, explode);
+      }
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  renderer.render(scene, camera);
+  stage.style.opacity = '1';
+  statusEl.style.opacity = '0';
+} catch (err) {
+  fail('could not load the model');
+  console.error(err);
+}
+</script>
+</body>
+</html>

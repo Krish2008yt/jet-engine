@@ -4,8 +4,11 @@ An interactive version of the engine that runs in any phone browser at about 7.5
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole page: three.js viewer, orbit controls, spin and explode buttons |
+| `index.html` | The whole page: viewer, orbit controls, spin and explode buttons |
 | `engine.glb` | The model, one mesh per part, 75 parts, 225,264 triangles |
+| `vendor/` | three.js r160 and its four addons, copied in so there is no CDN dependency |
+
+Live: https://krish2008yt.github.io/jet-engine/
 
 No build step and no account needed to run it locally:
 
@@ -54,4 +57,6 @@ everything because the smallest hardware is still above it.
   explode mapping normalises them before matching.
 - Explode moves each part along a radial or axial axis from a table in `index.html`; rotor parts
   stay put so the drum reads as one assembly.
-- The page needs internet for the three.js module, but the model itself is local.
+- three.js is vendored rather than loaded from a CDN (`esm.sh`), so the page cannot break because
+somebody else's server is down, and after one visit the whole thing works offline. The `importmap`
+in `index.html` maps the bare `three` specifier that the addons import.

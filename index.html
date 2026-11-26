@@ -135,6 +135,9 @@
   </div>
 </footer>
 
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
 <script type="module">
 const statusEl = document.getElementById('status');
 const stage = document.getElementById('stage');
@@ -145,10 +148,11 @@ function fail(msg) {
 }
 
 try {
-  const THREE = await import('https://esm.sh/three@0.160.0');
-  const { OrbitControls } = await import('https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js');
-  const { GLTFLoader } = await import('https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
-  const { RoomEnvironment } = await import('https://esm.sh/three@0.160.0/examples/jsm/environments/RoomEnvironment.js');
+  // three.js is vendored, so the page needs no CDN and works offline once cached
+  const THREE = await import('./vendor/three.module.min.js');
+  const { OrbitControls } = await import('./vendor/jsm/controls/OrbitControls.js');
+  const { GLTFLoader } = await import('./vendor/jsm/loaders/GLTFLoader.js');
+  const { RoomEnvironment } = await import('./vendor/jsm/environments/RoomEnvironment.js');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
